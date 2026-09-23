@@ -1,0 +1,88 @@
+services:
+  # 1. PostgreSQL Database Service
+  ai04-db:
+    image: postgres:16-alpine
+    container_name: ai04-telematics-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ai04_user
+      POSTGRES_PASSWORD: ai04_secret
+      POSTGRES_DB: ai04_telematics
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai04_user -d ai04_telematics"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ai04-network
+
+  # 2. FastAPI Backend & ML Analytics Engine
+  ai04-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai04-backend-api
+    restart: unless-stopped
+    depends_on:
+      ai04-db:
+        condition: service_healthy
+    environment:
+      - APP_ENV=development
+      - DEBUG=True
+      - DATABASE_URL=postgresql+asyncpg://ai04_user:ai04_secret@ai04-db:5432/ai04_telematics
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./src:/app/src
+      - ./configs:/app/configs
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./reports:/app/reports
+    command: ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    networks:
+      - ai04-network
+
+  # 3. Kinematic Telemetry Simulator (Background Data Feeder)
+  ai04-sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai04-kinematic-simulator
+    restart: unless-stopped
+    depends_on:
+      - ai04-backend
+    environment:
+      - BACKEND_API_URL=http://ai04-backend:8000
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+    command: ["python", "-m", "src.simulation.daemon"]
+    networks:
+      - ai04-network
+
+  # 4. Interactive Live Rider Behaviour Dashboard (Frontend)
+  ai04-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: ai04-rider-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - ai04-backend
+    networks:
+      - ai04-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  ai04-network:
+    driver: bridge
