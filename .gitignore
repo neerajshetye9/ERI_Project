@@ -1,0 +1,74 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Pytest & Coverage
+.cache
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Mypy & Ruff cache
+.mypy_cache/
+.ruff_cache/
+
+# MLflow runs & artifacts
+mlruns/
+.mlflow/
+
+# Data directories (keep directory structure, ignore data dumps)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/synthetic/*
+!data/synthetic/.gitkeep
+
+# Model weights & binaries (ignore checkpoints, keep structure)
+models/baseline/*
+!models/baseline/.gitkeep
+models/deep_learning/*
+!models/deep_learning/.gitkeep
+models/scaler/*
+!models/scaler/.gitkeep
+
+# Generated Reports
+reports/sample_reports/*
+!reports/sample_reports/.gitkeep
+
+# OS generated files
+.DS_Store
+Thumbs.db
