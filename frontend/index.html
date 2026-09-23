@@ -3,47 +3,117 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CSE-AI-04: Rider Behaviour Analytics & Telematics Engine</title>
+    <title>CSE-AI-04: 3D Connected HEV Rider Behaviour & Telematics Twin</title>
     <!-- TailwindCSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Three.js CDN for 3D Vehicle Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-blue-600 selection:text-white">
 
     <!-- Top Navigation & Ecosystem Header -->
-    <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-700 to-cyan-500 flex items-center justify-center font-bold text-white shadow-lg shadow-blue-500/20">
                 AI4
             </div>
             <div>
-                <h1 class="text-lg font-bold text-white tracking-tight flex items-center gap-2">
-                    CSE-AI-04: Rider Behaviour Analysis System
-                    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">HEV Telematics</span>
+                <h1 class="text-base sm:text-lg font-bold text-white tracking-tight flex items-center gap-2">
+                    CSE-AI-04: Rider Behaviour Analysis & 3D Telematics Twin
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-cyan-400 border border-cyan-500/20">3D Simulation</span>
                 </h1>
                 <p class="text-xs text-slate-400">Guide: Prof. Rupali Bathe | Lead: Neeraj Shetye | Connected Hybrid EV Ecosystem</p>
             </div>
         </div>
 
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3">
             <div class="flex items-center gap-2 text-xs bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
                 <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span id="conn-status" class="text-slate-300 font-medium">Telemetry Connected</span>
+                <span id="conn-status" class="text-slate-300 font-medium">3D Physics & AI Live</span>
             </div>
-            <div class="text-xs bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-                Vehicle: <span id="vehicle-id-display" class="font-mono text-blue-400 font-semibold">HEV-MH12-8804</span>
+            <div class="text-xs bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700 hidden sm:block">
+                Vehicle: <span id="vehicle-id-display" class="font-mono text-cyan-400 font-semibold">HEV-MH12-8804</span>
             </div>
             <button id="download-report-btn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-md shadow-blue-600/20 transition flex items-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                Download PDF Report
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke_linecap="round" stroke_linejoin="round" stroke_width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                PDF Safety Report
             </button>
         </div>
     </header>
 
     <!-- Main Dashboard Container -->
-    <main class="max-w-7xl mx-auto p-6 space-y-6">
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
+
+        <!-- 3D Vehicle Simulation Viewport Card (Unity-Style WebGL) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden relative">
+            <!-- Viewport Header Toolbar -->
+            <div class="bg-slate-950/70 border-b border-slate-800/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                    <span class="font-bold uppercase tracking-wider text-slate-300">Interactive 3D Vehicle Simulation (WebGL Engine)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btn-toggle-mode" class="bg-blue-600/20 hover:bg-blue-600/40 text-cyan-300 font-semibold px-3 py-1 rounded-md border border-cyan-500/30 transition flex items-center gap-1.5">
+                        <span id="mode-icon">🎮</span> <span id="mode-text">Mode: Keyboard Drive</span>
+                    </button>
+                    <button id="btn-toggle-cam" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-3 py-1 rounded-md border border-slate-700 transition">
+                        🎥 Cam: Chase View
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3D Canvas Container -->
+            <div class="relative w-full h-80 sm:h-96 bg-black" id="canvas-container">
+                <canvas id="three-canvas" class="w-full h-full block cursor-grab"></canvas>
+
+                <!-- Floating Heads-Up Display (HUD) Over 3D Scene -->
+                <div class="absolute top-4 left-4 pointer-events-none space-y-2">
+                    <!-- Digital Speedometer HUD -->
+                    <div class="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl px-4 py-2 text-left shadow-lg">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">Vehicle Speed</span>
+                        <div class="flex items-baseline gap-1">
+                            <span id="hud-speed" class="text-3xl font-black font-mono text-white">42.0</span>
+                            <span class="text-xs font-semibold text-cyan-400">KM/H</span>
+                        </div>
+                    </div>
+
+                    <!-- Throttle & Brake HUD LEDs -->
+                    <div class="bg-slate-900/80 backdrop-blur border border-slate-700/80 rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs">
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">THROTTLE</span>
+                            <span id="hud-throttle" class="font-mono text-cyan-400 font-bold">25%</span>
+                        </div>
+                        <div class="w-px h-6 bg-slate-700"></div>
+                        <div>
+                            <span class="text-[10px] text-slate-400 block">BRAKE</span>
+                            <span id="hud-brake" class="font-mono font-bold text-slate-500">OFF</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Floating Active Maneuver Alert HUD -->
+                <div class="absolute top-4 right-4 pointer-events-none">
+                    <div id="hud-maneuver-badge" class="bg-slate-900/90 backdrop-blur border border-emerald-500/40 rounded-xl px-4 py-2.5 shadow-xl transition-all duration-300 flex items-center gap-3">
+                        <span id="hud-maneuver-icon" class="text-2xl">🚗</span>
+                        <div class="text-left">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">AI-04 CLASSIFIER</span>
+                            <span id="hud-maneuver-title" class="text-sm font-extrabold text-emerald-400">NORMAL CRUISE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Keyboard Controls Helper Bar -->
+                <div class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-950/80 backdrop-blur border border-slate-800 rounded-full px-4 py-1.5 text-[11px] text-slate-300 pointer-events-none flex items-center gap-3 whitespace-nowrap shadow-lg">
+                    <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-cyan-400 font-mono">W</kbd> / <kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-cyan-400 font-mono">▲</kbd> Accel</span>
+                    <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-rose-400 font-mono">S</kbd> / <kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-rose-400 font-mono">▼</kbd> Brake</span>
+                    <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-purple-400 font-mono">A</kbd>/<kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-purple-400 font-mono">D</kbd> Steer</span>
+                    <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700 text-indigo-400 font-mono">P</kbd> Pothole</span>
+                </div>
+            </div>
+        </div>
 
         <!-- Top Metrics Row: Score Gauge, Active Maneuver, Powertrain Stress -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -61,7 +131,7 @@
                 </div>
 
                 <div class="flex items-center justify-center my-4">
-                    <div class="relative w-44 h-44 flex items-center justify-center">
+                    <div class="relative w-40 h-40 flex items-center justify-center">
                         <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
                             <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="8" class="text-slate-800 fill-transparent"/>
                             <circle id="score-ring" cx="50" cy="50" r="42" stroke="currentColor" stroke-width="8" stroke-dasharray="264" stroke-dashoffset="15" class="text-emerald-500 fill-transparent transition-all duration-700 ease-out"/>
@@ -86,8 +156,8 @@
                     <p class="text-xs text-slate-500">Bi-LSTM Temporal Sequence Output</p>
                 </div>
 
-                <div id="maneuver-alert-card" class="my-auto py-6 px-4 rounded-xl bg-slate-800/60 border border-slate-700/60 text-center transition-all duration-300">
-                    <span id="maneuver-icon" class="text-3xl block mb-2">🚗</span>
+                <div id="maneuver-alert-card" class="my-auto py-5 px-4 rounded-xl bg-slate-800/60 border border-slate-700/60 text-center transition-all duration-300">
+                    <span id="maneuver-icon" class="text-3xl block mb-1.5">🚗</span>
                     <h3 id="maneuver-title" class="text-xl font-bold text-white tracking-wide">NORMAL CRUISE</h3>
                     <p id="maneuver-desc" class="text-xs text-slate-400 mt-1">Smooth acceleration & controlled steering</p>
                 </div>
@@ -95,7 +165,7 @@
                 <div class="space-y-2 border-t border-slate-800 pt-3 text-xs">
                     <div class="flex justify-between">
                         <span class="text-slate-400">Model Confidence:</span>
-                        <span id="confidence-display" class="font-mono text-blue-400 font-semibold">98.2%</span>
+                        <span id="confidence-display" class="font-mono text-cyan-400 font-semibold">98.2%</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-slate-400">Peak Longitudinal Jerk:</span>
@@ -135,14 +205,14 @@
                 </div>
 
                 <div class="border-t border-slate-800 pt-3 text-xs text-slate-400 flex items-center justify-between">
-                    <span>Egress Target: <b class="text-blue-400">CSE-AI-06 Twin</b></span>
+                    <span>Egress Target: <b class="text-cyan-400">CSE-AI-06 Twin</b></span>
                     <span class="text-emerald-400 font-mono">Sync: OK</span>
                 </div>
             </div>
 
         </div>
 
-        <!-- Middle Telemetry Row: Speedometer, Kinematics Line Chart, G-G Diagram -->
+        <!-- Middle Telemetry Row: Speedometer, Kinematics Line Chart -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             <!-- Speedometer & Transducers -->
@@ -150,7 +220,7 @@
                 <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-2">Vehicle Actuators</h2>
 
                 <div class="flex flex-col items-center justify-center my-4">
-                    <div class="text-5xl font-black text-white font-mono tracking-tight" id="speed-value">42.5</div>
+                    <div class="text-5xl font-black text-white font-mono tracking-tight" id="speed-value">42.0</div>
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest mt-1">Speed (km/h)</span>
                 </div>
 
@@ -158,10 +228,10 @@
                     <div>
                         <div class="flex justify-between text-xs text-slate-300 mb-1">
                             <span>Throttle Position:</span>
-                            <span id="throttle-value" class="font-mono text-blue-400 font-bold">28%</span>
+                            <span id="throttle-value" class="font-mono text-cyan-400 font-bold">25%</span>
                         </div>
                         <div class="w-full bg-slate-800 rounded-full h-2">
-                            <div id="throttle-bar" class="bg-blue-500 h-full rounded-full transition-all duration-200" style="width: 28%"></div>
+                            <div id="throttle-bar" class="bg-cyan-500 h-full rounded-full transition-all duration-200" style="width: 25%"></div>
                         </div>
                     </div>
 
@@ -199,7 +269,7 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
             <div>
                 <h2 class="text-sm font-semibold text-slate-400 uppercase tracking-wider">Session Maneuver Audit & Live Evaluation Controls</h2>
-                <p class="text-xs text-slate-500">Trigger test maneuvers below to inspect real-time classification, scoring decay, and recovery dynamics.</p>
+                <p class="text-xs text-slate-500">Drive the 3D vehicle above with keyboard keys or click test scenarios below.</p>
             </div>
 
             <!-- Maneuver Counts Grid -->
@@ -229,7 +299,7 @@
             <!-- Simulation Action Buttons -->
             <div class="flex flex-wrap items-center gap-3 pt-2">
                 <button id="btn-trigger-normal" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-lg border border-slate-700 transition">
-                    ▶ Resume Steady Cruise
+                    ▶ Steady Cruise
                 </button>
                 <button id="btn-trigger-brake" class="bg-rose-900/30 hover:bg-rose-900/50 text-rose-300 text-xs font-semibold px-4 py-2.5 rounded-lg border border-rose-800/50 transition">
                     ⚠️ Trigger Harsh Braking
@@ -251,7 +321,7 @@
 
     </main>
 
-    <!-- Custom Frontend App Script -->
+    <!-- Custom Frontend 3D & Telematics App Script -->
     <script src="app.js"></script>
 </body>
 </html>
