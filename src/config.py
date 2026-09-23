@@ -6,25 +6,24 @@ scoring parameters, database connections, and digital twin egress.
 """
 
 from typing import List
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
 
 
 class SystemSettings(BaseSettings):
     """Central system settings with environment variable override capability."""
 
+    model_config = SettingsConfigDict(case_sensitive=True, extra="ignore")
+
     # Project metadata
     PROJECT_NAME: str = "CSE-AI-04: AI-Based Rider Behaviour Analysis System"
     VERSION: str = "1.0.0"
-    ENVIRONMENT: str = Field(default="development", env="APP_ENV")
-    DEBUG: bool = Field(default=True, env="DEBUG")
+    ENVIRONMENT: str = "development"
+    DEBUG: bool = True
     RANDOM_SEED: int = 42
 
     # Database Configuration (PostgreSQL with SQLite fallback)
-    DATABASE_URL: str = Field(
-        default="postgresql+asyncpg://ai04_user:ai04_secret@ai04-db:5432/ai04_telematics",
-        env="DATABASE_URL",
-    )
+    DATABASE_URL: str = "postgresql+asyncpg://ai04_user:ai04_secret@ai04-db:5432/ai04_telematics"
     SQLITE_FALLBACK_URL: str = "sqlite+aiosqlite:///./data/telematics.db"
 
     # Telemetry Kinematics & Windowing Parameters
@@ -86,14 +85,8 @@ class SystemSettings(BaseSettings):
     }
 
     # Digital Twin (CSE-AI-06) Egress Configuration
-    DIGITAL_TWIN_ENDPOINT: str = Field(
-        default="http://ai06-digital-twin:8006/api/v1/telemetry/driver-state",
-        env="DIGITAL_TWIN_ENDPOINT",
-    )
+    DIGITAL_TWIN_ENDPOINT: str = "http://ai06-digital-twin:8006/api/v1/telemetry/driver-state"
     DIGITAL_TWIN_TIMEOUT_SEC: float = 2.0
-
-    class Config:
-        case_sensitive = True
 
 
 # Global settings singleton instance
