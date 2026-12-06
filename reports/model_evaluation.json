@@ -1,0 +1,108 @@
+{
+  "dataset": {
+    "train_windows": 23600,
+    "val_windows": 4130,
+    "test_windows": 4130,
+    "sequence_shape": [
+      15,
+      24
+    ],
+    "zero_trip_leakage": true
+  },
+  "random_forest_baseline": {
+    "train_macro_f1": 0.9962750200210898,
+    "test_macro_f1": 0.9916,
+    "artifact": "./models/baseline/rf_model.joblib"
+  },
+  "pytorch_bilstm": {
+    "best_val_macro_f1": 0.9988,
+    "test_macro_f1": 0.9988,
+    "pothole_false_alarm_rate": 0.0,
+    "normal_false_alarm_rate": 0.0004,
+    "mean_inference_ms": 3.377,
+    "p95_inference_ms": 3.691,
+    "artifact": "./models/deep_learning/bilstm_2w.pt",
+    "classification_report": {
+      "NORMAL": {
+        "precision": 0.9987898346107301,
+        "recall": 0.9995962858296327,
+        "f1-score": 0.9991928974979822,
+        "support": 2477.0
+      },
+      "HARSH_BRAKE": {
+        "precision": 0.9976525821596244,
+        "recall": 1.0,
+        "f1-score": 0.9988249118683902,
+        "support": 425.0
+      },
+      "AGGRESSIVE_ACCEL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 417.0
+      },
+      "SHARP_TURN": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 437.0
+      },
+      "OVERSPEED": {
+        "precision": 1.0,
+        "recall": 0.9919786096256684,
+        "f1-score": 0.9959731543624161,
+        "support": 374.0
+      },
+      "accuracy": 0.9990314769975787,
+      "macro avg": {
+        "precision": 0.9992884833540708,
+        "recall": 0.9983149790910602,
+        "f1-score": 0.9987981927457577,
+        "support": 4130.0
+      },
+      "weighted avg": {
+        "precision": 0.9990326314161305,
+        "recall": 0.9990314769975787,
+        "f1-score": 0.9990303521496637,
+        "support": 4130.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        2476,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        425,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        417,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        437,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        0,
+        371
+      ]
+    ]
+  }
+}
