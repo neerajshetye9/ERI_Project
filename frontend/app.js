@@ -805,21 +805,27 @@ let localAutoTimer = 0.0;
 function stepScooterPhysics(dt) {
     const prevAccel = longAccelMss;
 
+    const vMps = speed / 3.6;
+    let desiredAcc = 0.0;
+
     if (isManualMode) {
         if (keys.w) {
             throttle = Math.min(100, throttle + 65 * dt);
-            const maxLaunch = Math.max(2.2, 3.7 - 0.095 * (speed / 3.6));
-            targetSpeed = Math.min(84, targetSpeed + (maxLaunch * 3.6) * dt);
+            const maxLaunch = Math.max(2.2, 3.7 - 0.095 * vMps);
+            const topHeadroom = Math.max(0, Math.min(1, (84.0 - speed) / 4.0));
+            desiredAcc = maxLaunch * topHeadroom;
             motorState = 3;
         } else if (keys.s || keys.space) {
             throttle = 10.2;
-            targetSpeed = Math.max(0, targetSpeed - 21.0 * dt);
-            motorState = 5;
+            desiredAcc = speed > 0.2 ? -5.2 : 0.0;
+            motorState = speed > 0.2 ? 5 : 0;
         } else {
-            throttle = 22.0;
+            // Natural aerodynamic & rolling resistance coasting (no brake applied)
+            throttle += (10.2 - throttle) * Math.min(1, dt * 6);
             motorState = speed > 1.0 ? 3 : 0;
-            targetSpeed += (34.0 - targetSpeed) * 0.35 * dt;
+            desiredAcc = speed > 0.2 ? -(0.28 + 0.0014 * vMps * vMps) : 0.0;
         }
+        targetSpeed = speed;
 
         if (keys.a) leanTarget = Math.max(-31, leanTarget - 68 * dt);
         else if (keys.d) leanTarget = Math.min(31, leanTarget + 68 * dt);
@@ -831,12 +837,13 @@ function stepScooterPhysics(dt) {
         else if (localAutoTimer < 14) { targetSpeed = 48; throttle = 36; leanTarget = 27; motorState = 3; }
         else if (localAutoTimer < 18) { targetSpeed = 12; throttle = 10.2; leanTarget = 0; motorState = 5; }
         else { targetSpeed = 38; throttle = 22; leanTarget = -6; motorState = 3; }
+
+        const tMps = targetSpeed / 3.6;
+        const rawAcc = (tMps - vMps) / Math.max(dt, 0.016);
+        desiredAcc = Math.max(-6.0, Math.min(3.6, rawAcc));
     }
 
-    const vMps = speed / 3.6;
-    const tMps = targetSpeed / 3.6;
-    const rawAcc = (tMps - vMps) / Math.max(dt, 0.016);
-    const desiredAcc = Math.max(-6.0, Math.min(3.6, rawAcc));
+    desiredAcc = Math.max(-6.0, Math.min(3.6, desiredAcc));
     longAccelMss = 0.72 * longAccelMss + 0.28 * desiredAcc;
     speed = Math.max(0, Math.min(84, (vMps + longAccelMss * dt) * 3.6));
     gpsSpeed = Math.max(0, speed + (Math.random() - 0.5) * 0.45);
@@ -1066,14 +1073,14 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 // Quick Trigger Buttons
-el("btn-trigger-normal").addEventListener("click", () => { isManualMode = true; keys.w = keys.s = keys.a = keys.d = false; targetSpeed = 34.0; leanTarget = 0.0; });
+el("btn-trigger-normal").addEventListener("click", () => { isManualMode = true; keys.w = keys.s = keys.a = keys.d = keys.space = false; speed = 34.0; gpsSpeed = 34.0; ecuSpeed = 34.0; longAccelMss = 0.0; targetSpeed = 34.0; leanTarget = 0.0; motorState = 3; throttle = 22.0; });
 el("btn-trigger-brake").addEventListener("click", () => { isManualMode = true; keys.s = true; setTimeout(() => { keys.s = false; }, 2000); });
 el("btn-trigger-accel").addEventListener("click", () => { isManualMode = true; keys.w = true; setTimeout(() => { keys.w = false; }, 2200); });
 el("btn-trigger-turn").addEventListener("click", () => { isManualMode = true; keys.a = true; setTimeout(() => { keys.a = false; }, 1800); });
 el("btn-trigger-pothole").addEventListener("click", triggerPothole);
 el("btn-trigger-prox").addEventListener("click", toggleObstacle);
 el("btn-trigger-hill").addEventListener("click", cycleHill);
-el("btn-reset").addEventListener("click", () => { bikePosX = 0; rollDeg = 0; pitchDeg = 0; targetSpeed = 34; });
+el("btn-reset").addEventListener("click", () => { bikePosX = 0; rollDeg = 0; pitchDeg = 0; speed = 34.0; gpsSpeed = 34.0; ecuSpeed = 34.0; longAccelMss = 0.0; targetSpeed = 34.0; leanTarget = 0.0; motorState = 3; throttle = 22.0; });
 
 // ==============================================================================
 // 7. MY RIDES, ANALYTICS, ALERTS & PROFILE PAGES
