@@ -54,7 +54,7 @@ class RawTelemetryPacket(BaseModel):
 
 
 class WindowFeatures(BaseModel):
-    """Extracted statistical and kinematic features of a 3.0s temporal window."""
+    """Extracted statistical and kinematic features of a temporal window."""
     trip_id: str
     vehicle_id: str
     window_start: datetime
@@ -69,6 +69,15 @@ class WindowFeatures(BaseModel):
     brake_active_ratio: float
     mean_throttle_pct: float
     is_pothole_shock: bool = False
+    # 2-Wheeler & Elespa v2 telemetry metrics
+    peak_roll_deg: float = 0.0
+    peak_pitch_deg: float = 0.0
+    peak_tilt_deg: float = 0.0
+    roll_risk_triggered: bool = False
+    min_proximity_mm: int = 2000
+    vertical_incline_pct: float = 0.0
+    battery_cell_spread_mv: int = 15
+    battery_soc_pct: int = 85
 
 
 class ClassifiedManeuverEvent(BaseModel):
