@@ -69,6 +69,11 @@ models/scaler/*
 reports/sample_reports/*
 !reports/sample_reports/.gitkeep
 
+# Local SQLite Runtime Databases
+*.db
+*.sqlite3
+data/*.db
+
 # OS generated files
 .DS_Store
 Thumbs.db
