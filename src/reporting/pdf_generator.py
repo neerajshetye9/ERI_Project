@@ -66,9 +66,9 @@ class TripSafetyPDFReportGenerator:
 
         # Header Title
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        elements.append(Paragraph("Connected HEV Rider Behaviour & Safety Report", title_style))
+        elements.append(Paragraph("Connected 2-Wheeler Rider Behaviour & Safety Report", title_style))
         elements.append(Paragraph(
-            f"Generated on {now_str} | System: CSE-AI-04 Engine",
+            f"Generated on {now_str} | System: CSE-AI-04 Engine (Elespa ERI Schema v2)",
             subtitle_style,
         ))
         elements.append(Spacer(1, 10))
@@ -77,7 +77,9 @@ class TripSafetyPDFReportGenerator:
         exec_data = [
             ["Vehicle ID", summary.vehicle_id, "Safety Grade", summary.safety_grade],
             ["Trip ID", summary.trip_id, "Final Safety Score", f"{summary.final_safety_score:.1f} / 100.0"],
-            ["Duration", f"{summary.duration_minutes:.1f} mins", "Powertrain Stress Index", f"{summary.powertrain_stress_index:.1f} / 10.0"],
+            ["Duration / Dist", f"{summary.duration_minutes:.1f} min / {summary.total_distance_km:.2f} km", "Powertrain Stress", f"{summary.powertrain_stress_index:.1f} / 10.0"],
+            ["Max Lean Angle", f"{summary.max_lean_angle_deg:.1f} deg", "Roll Risk Events", str(summary.roll_risk_events)],
+            ["Proximity Alerts", str(summary.proximity_warnings), "Potholes Rejected", str(summary.pothole_shocks_rejected)],
         ]
         exec_table = Table(exec_data, colWidths=[120, 150, 130, 140])
         exec_table.setStyle(TableStyle([
