@@ -27,7 +27,11 @@ class SystemSettings(BaseSettings):
     SQLITE_FALLBACK_URL: str = "sqlite+aiosqlite:///./data/telematics.db"
 
     # Telemetry Kinematics & Windowing Parameters
-    SAMPLING_RATE_HZ: int = 20  # Nominal sampling frequency (20 Hz)
+    SAMPLING_RATE_HZ: int = 20  # Legacy raw sample rate
+    ELESPA_DYNAMICS_WINDOW_MS: int = 200  # 5 Hz Dynamics StatBlock rate (PDF Section 3.4)
+    ELESPA_SEQ_STEPS: int = 15  # 15 x 200ms = 3.0 second sequence window
+    ELESPA_SEQ_STRIDE: int = 5  # 5 x 200ms = 1.0 second stride
+    ELESPA_FEATURE_DIM: int = 24  # Number of extracted StatBlock/subsystem channels per step
     WINDOW_DURATION_SEC: float = 3.0  # 3.0 second window
     WINDOW_OVERLAP_RATIO: float = 0.5  # 50% overlap (1.5s stride)
     
@@ -45,13 +49,16 @@ class SystemSettings(BaseSettings):
     BUTTER_FILTER_ORDER: int = 4
     BUTTER_CUTOFF_FREQ_HZ: float = 4.0  # Cutoff to eliminate potholes and engine noise
 
-    # Maneuver Thresholds (Kinematic reference values)
-    HARSH_BRAKE_ACCEL_THRESHOLD: float = -4.5  # m/s^2 (~ -0.45g)
-    HARSH_BRAKE_JERK_THRESHOLD: float = 5.0  # m/s^3
-    AGGRESSIVE_ACCEL_THRESHOLD: float = 3.5  # m/s^2 (~ +0.35g)
-    AGGRESSIVE_ACCEL_JERK_THRESHOLD: float = 4.0  # m/s^3
-    SHARP_TURN_LATERAL_ACCEL_THRESHOLD: float = 4.0  # m/s^2 (~ 0.4g lateral)
-    OVERSPEED_SPEED_KMH_THRESHOLD: float = 65.0  # km/h urban threshold
+    # Maneuver Thresholds (Calibrated for 2-Wheeler Scooter + Elespa v2)
+    HARSH_BRAKE_ACCEL_THRESHOLD: float = -3.8  # m/s^2 (~ -0.39g scooter harsh brake)
+    HARSH_BRAKE_JERK_THRESHOLD: float = 4.5  # m/s^3
+    AGGRESSIVE_ACCEL_THRESHOLD: float = 2.4  # m/s^2 (scooter launch acceleration)
+    AGGRESSIVE_ACCEL_JERK_THRESHOLD: float = 3.2  # m/s^3
+    SHARP_TURN_LATERAL_ACCEL_THRESHOLD: float = 4.0  # m/s^2 (legacy fallback)
+    SHARP_LEAN_ROLL_DEG_THRESHOLD: float = 19.0  # 2-wheeler lean threshold (deg)
+    ROLL_RISK_THRESHOLD_DEG: float = 26.0  # Excessive lean risk threshold (deg)
+    PROXIMITY_WARNING_MM: int = 1200  # VL53L0X forward proximity alert threshold (mm)
+    OVERSPEED_SPEED_KMH_THRESHOLD: float = 60.0  # km/h urban scooter threshold (max ~84 km/h)
 
     # Maneuver Classes
     MANEUVER_CLASSES: List[str] = [

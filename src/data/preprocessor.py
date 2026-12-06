@@ -127,3 +127,77 @@ class KinematicPreprocessor:
         }
 
         return conditioned_tensor, meta
+
+
+def extract_elespa_frame_vector(frame: "FusedElespaFrame") -> np.ndarray:
+    """
+    Convert one FusedElespaFrame (200 ms Dynamics + 1 Hz Engine/Motor/Nav/Battery)
+    into a clean 24-element float32 feature vector, respecting StatBlock validity.
+    """
+    from src.contracts.elespa_schema import DynamicsFields, EngineFields, MotorFields, MotorState, NavigationFields
+
+    d = frame.dynamics
+    df = d.fields
+
+    def _sb_val(sb, mask_bit: int, attr: str, default: float = 0.0) -> float:
+        if (df & mask_bit) and sb.samples > 0:
+            v = getattr(sb, attr)
+            if v == v:  # not NaN
+                return float(v)
+        return default
+
+    ax_mean = _sb_val(d.accelX, int(DynamicsFields.kDynAccel), "mean", 0.0)
+    ax_min = _sb_val(d.accelX, int(DynamicsFields.kDynAccel), "min", 0.0)
+    ay_mean = _sb_val(d.accelY, int(DynamicsFields.kDynAccel), "mean", 0.0)
+    ay_max = _sb_val(d.accelY, int(DynamicsFields.kDynAccel), "max", 0.0)
+    az_mean = _sb_val(d.accelZ, int(DynamicsFields.kDynAccel), "mean", 1.0)
+    az_std = _sb_val(d.accelZ, int(DynamicsFields.kDynAccel), "stddev", 0.0)
+
+    pitch_mean = _sb_val(d.pitchDeg, int(DynamicsFields.kDynAttitude), "mean", 0.0)
+    pitch_slope = _sb_val(d.pitchDeg, int(DynamicsFields.kDynAttitude), "slopePerSec", 0.0)
+    roll_mean = _sb_val(d.rollDeg, int(DynamicsFields.kDynAttitude), "mean", 0.0)
+    roll_min = _sb_val(d.rollDeg, int(DynamicsFields.kDynAttitude), "min", 0.0)
+    roll_max = _sb_val(d.rollDeg, int(DynamicsFields.kDynAttitude), "max", 0.0)
+    roll_abs_peak = max(abs(roll_min), abs(roll_max))
+    roll_slope = _sb_val(d.rollDeg, int(DynamicsFields.kDynAttitude), "slopePerSec", 0.0)
+    tilt_mean = _sb_val(d.tiltDeg, int(DynamicsFields.kDynAttitude), "mean", 0.0)
+
+    wspd_mean = _sb_val(d.wheelSpeedKph, int(DynamicsFields.kDynWheel), "mean", 0.0)
+    lacc_mean = _sb_val(d.longAccelMss, int(DynamicsFields.kDynLongAccel), "mean", 0.0)
+    lacc_min = _sb_val(d.longAccelMss, int(DynamicsFields.kDynLongAccel), "min", 0.0)
+    lacc_max = _sb_val(d.longAccelMss, int(DynamicsFields.kDynLongAccel), "max", 0.0)
+    jerk_mean = _sb_val(d.jerkMsss, int(DynamicsFields.kDynJerk), "mean", 0.0)
+    jerk_std = _sb_val(d.jerkMsss, int(DynamicsFields.kDynJerk), "stddev", 0.0)
+
+    thr_mean = 10.2
+    eng_rpm = 1500.0
+    if frame.engine is not None:
+        ef = frame.engine.fields
+        if (ef & int(EngineFields.kEngThrottle)) and frame.engine.throttlePercent.samples > 0:
+            thr_mean = float(frame.engine.throttlePercent.last)
+        if (ef & int(EngineFields.kEngRpm)) and frame.engine.rpm.samples > 0:
+            eng_rpm = float(frame.engine.rpm.last)
+
+    mot_cur = 0.0
+    is_kbrake = 0.0
+    if frame.motor is not None:
+        mf = frame.motor.fields
+        if (mf & int(MotorFields.kMotCurrent)) and frame.motor.currentAmps.samples > 0:
+            mot_cur = float(frame.motor.currentAmps.mean)
+        is_kbrake = 1.0 if frame.motor.state == int(MotorState.kBrake) else 0.0
+
+    incline = 0.0
+    if frame.navigation is not None and (frame.navigation.fields & int(NavigationFields.kNavIncline)):
+        incline = float(frame.navigation.verticalInclinePct)
+
+    roll_risk = float(d.rollRisk) if (df & int(DynamicsFields.kDynRollRisk)) else 0.0
+
+    return np.array(
+        [
+            ax_mean, ax_min, ay_mean, ay_max, az_mean, az_std,
+            pitch_mean, pitch_slope, roll_mean, roll_abs_peak, roll_slope, tilt_mean,
+            wspd_mean, lacc_mean, lacc_min, lacc_max, jerk_mean, jerk_std,
+            thr_mean, eng_rpm, mot_cur, is_kbrake, incline, roll_risk,
+        ],
+        dtype=np.float32,
+    )
