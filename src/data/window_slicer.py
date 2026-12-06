@@ -126,3 +126,128 @@ class SlidingWindowSlicer:
         )
 
         return conditioned_tensor, w_features
+
+
+class ElespaSequenceSlicer:
+    """
+    Sliding window sequence builder for Elespa ERI v2 FusedElespaFrame streams.
+    Produces [T=15, C=24] sequence tensors (3.0 s @ 5 Hz Dynamics StatBlocks)
+    along with 2-wheeler WindowFeatures for scoring, persistence, and dashboard display.
+    """
+
+    def __init__(
+        self,
+        seq_steps: int = settings.ELESPA_SEQ_STEPS,
+        stride_steps: int = settings.ELESPA_SEQ_STRIDE,
+    ) -> None:
+        self.seq_steps = seq_steps
+        self.stride_steps = stride_steps
+        self._buffer: deque = deque(maxlen=seq_steps * 2)
+        self._steps_since_last = 0
+
+    def add_frame(
+        self, frame: "FusedElespaFrame"
+    ) -> Optional[Tuple[np.ndarray, WindowFeatures]]:
+        """Buffer a FusedElespaFrame; emit (tensor [T, 24], WindowFeatures) on stride."""
+        self._buffer.append(frame)
+        self._steps_since_last += 1
+
+        if len(self._buffer) >= self.seq_steps and self._steps_since_last >= self.stride_steps:
+            window_frames = list(self._buffer)[-self.seq_steps :]
+            self._steps_since_last = 0
+            return self._build_window(window_frames)
+        return None
+
+    def slice_frames(
+        self, frames: List["FusedElespaFrame"]
+    ) -> Generator[Tuple[np.ndarray, WindowFeatures, Optional[str]], None, None]:
+        """Slice a full trip of FusedElespaFrames into overlapping sequence tensors."""
+        from collections import Counter
+
+        for start in range(0, len(frames) - self.seq_steps + 1, self.stride_steps):
+            sub = frames[start : start + self.seq_steps]
+            tensor, w_features = self._build_window(sub)
+            labels = [f.ground_truth_label for f in sub if f.ground_truth_label is not None]
+            gt = None
+            if labels:
+                # Prioritize non-NORMAL episode label if present in >= 3 steps (0.6s)
+                non_normal = [l for l in labels if l != "NORMAL"]
+                if len(non_normal) >= 3:
+                    gt = Counter(non_normal).most_common(1)[0][0]
+                else:
+                    gt = Counter(labels).most_common(1)[0][0]
+            yield tensor, w_features, gt
+
+    def _build_window(
+        self, frames: List["FusedElespaFrame"]
+    ) -> Tuple[np.ndarray, WindowFeatures]:
+        from src.data.preprocessor import extract_elespa_frame_vector
+
+        tensor = np.stack([extract_elespa_frame_vector(f) for f in frames], axis=0)
+
+        speeds = tensor[:, 12]
+        lacc_mean = tensor[:, 13]
+        lacc_min = tensor[:, 14]
+        lacc_max = tensor[:, 15]
+        ay_max = np.abs(tensor[:, 3]) * 9.80665
+        jerk = np.abs(tensor[:, 16])
+        az_max_dev = np.max([
+            abs(f.dynamics.accelZ.max - 1.0) if f.dynamics.accelZ.samples > 0 else 0.0
+            for f in frames
+        ])
+        az_min_dev = np.max([
+            abs(f.dynamics.accelZ.min - 1.0) if f.dynamics.accelZ.samples > 0 else 0.0
+            for f in frames
+        ])
+        vertical_shock_g = max(az_max_dev, az_min_dev)
+        peak_roll = float(np.max(tensor[:, 9]))
+        peak_pitch = float(np.max(np.abs(tensor[:, 6])))
+        peak_tilt = float(np.max(tensor[:, 11]))
+        roll_risk = bool(np.any(tensor[:, 23] > 0.5))
+        brake_ratio = float(np.mean(tensor[:, 21]))
+        mean_thr = float(np.mean(tensor[:, 18]))
+        incline = float(np.mean(tensor[:, 22]))
+
+        is_pothole = bool(
+            vertical_shock_g > 0.85
+            and np.max(np.abs(lacc_mean)) < 2.2
+            and peak_roll < 15.0
+        )
+
+        min_prox = min(
+            (f.status_event.proximityMm for f in frames if f.status_event is not None),
+            default=2000,
+        )
+        bat_spread = max(
+            (f.battery.cellSpreadMv for f in frames if f.battery is not None),
+            default=15,
+        )
+        bat_soc = int(
+            np.mean([f.battery.socPercent for f in frames if f.battery is not None] or [85])
+        )
+
+        w_features = WindowFeatures(
+            trip_id=frames[0].trip_id,
+            vehicle_id=frames[0].vehicle_id,
+            window_start=frames[0].timestamp,
+            window_end=frames[-1].timestamp,
+            sample_count=len(frames),
+            mean_speed_kmh=float(np.mean(speeds)),
+            max_longitudinal_accel=float(np.max(lacc_max)),
+            min_longitudinal_accel=float(np.min(lacc_min)),
+            peak_lateral_accel=float(np.max(ay_max)),
+            peak_longitudinal_jerk=float(np.max(jerk)),
+            peak_lateral_jerk=0.0,
+            brake_active_ratio=brake_ratio,
+            mean_throttle_pct=mean_thr,
+            is_pothole_shock=is_pothole,
+            peak_roll_deg=peak_roll,
+            peak_pitch_deg=peak_pitch,
+            peak_tilt_deg=peak_tilt,
+            roll_risk_triggered=roll_risk,
+            min_proximity_mm=int(min_prox),
+            vertical_incline_pct=incline,
+            battery_cell_spread_mv=int(bat_spread),
+            battery_soc_pct=bat_soc,
+        )
+        return tensor, w_features
