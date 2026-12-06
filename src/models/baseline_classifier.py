@@ -139,10 +139,9 @@ class BaselineWindowClassifier:
             max_ax = float(np.max(tensor[:, 15]))
             max_roll = float(np.max(tensor[:, 9]))
             max_speed = float(np.max(tensor[:, 12]))
-            max_jerk = float(np.max(np.abs(tensor[:, 16])))
             brake_ratio = float(np.mean(tensor[:, 21]))
 
-            if min_ax < settings.HARSH_BRAKE_ACCEL_THRESHOLD and (brake_ratio > 0.2 or max_jerk > 4.0):
+            if min_ax < settings.HARSH_BRAKE_ACCEL_THRESHOLD and brake_ratio > 0.2:
                 probs[self.class_to_idx["HARSH_BRAKE"]] = 0.94
                 return ManeuverType.HARSH_BRAKE, 0.94, probs
             elif max_ax > settings.AGGRESSIVE_ACCEL_THRESHOLD:
